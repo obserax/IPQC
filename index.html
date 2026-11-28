@@ -2110,13 +2110,13 @@ function recordedCount(a, h, j) {
 function checklistMark(a, h, j) {
     const manual = a.checks[h][j].result;
     if (manual) return mark(manual);
-    return recordedCount(a, h, j) ? 'REC' : '';
+    return recordedCount(a, h, j) ? 'OK' : '';
 }
 function hourlyOverview(a) {
     return `<div class="hourly-scroll"><table class="hourly-grid"><thead><tr><th>Linked checkpoint</th>${a.hours.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${[...CHECK_STAGE.keys()].sort((a,b) => a-b).map(j => `<tr><th>${j+1}. ${esc(CHECKS[j][0])}</th>${a.hours.map((h,i) => {
         const status = checklistMark(a,i,j);
         const count = recordedCount(a,i,j);
-        return `<td class="hourly-${status === 'REC' ? 'recorded' : status === 'OK' ? 'pass' : status === 'NG' ? 'fail' : ''}"><button type="button" data-check-hour="${i}" aria-label="${esc(h)}: ${esc(CHECKS[j][0])}, ${esc(status || 'blank')}">${esc(status || '—')}${count ? `<small>${count}/5</small>` : ''}</button></td>`;
+        return `<td class="hourly-${status === 'OK' ? 'recorded' : status === 'OK' ? 'pass' : status === 'NG' ? 'fail' : ''}"><button type="button" data-check-hour="${i}" aria-label="${esc(h)}: ${esc(CHECKS[j][0])}, ${esc(status || 'blank')}">${esc(status || '—')}${count ? `<small>${count}/5</small>` : ''}</button></td>`;
     }).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 const META = [
@@ -2403,7 +2403,7 @@ function checkBlock(x, i, g = false) {
         `${esc(c[1])}`,
         "</p>",
         "</details>",
-        `${!g && CHECK_STAGE.has(i) ? `<div class="notice evidence-note">${recordedCount(r(), hour, i) ? `REC · ${recordedCount(r(), hour, i)}/5 serials entered at ${esc(STAGES[CHECK_STAGE.get(i)])}.` : `Linked stage: ${esc(STAGES[CHECK_STAGE.get(i)])}. No active serials entered.`} This is not a PASS result.</div>` : ''}`,
+        `${!g && CHECK_STAGE.has(i) ? `<div class="notice evidence-note">${recordedCount(r(), hour, i) ? `OK · ${recordedCount(r(), hour, i)}/5 serials entered at ${esc(STAGES[CHECK_STAGE.get(i)])}.` : `Linked stage: ${esc(STAGES[CHECK_STAGE.get(i)])}. No active serials entered.`} This is not a PASS result.</div>` : ''}`,
         "<label>Inspection result",
         "</label>",
         `${select(x.result, resultOpts, `data-check="result" data-i="${i}" data-general="${g ? 1 : 0}"`)}`,
@@ -2423,7 +2423,7 @@ function checklist() {
     return [
         "<section class=\"card\">",
         "<h2>Hourly checklist overview</h2>",
-        "<p class=\"muted\">REC = serial entered (automatic), OK = verified PASS, NG = verified FAIL, N/A = not applicable. Only directly linked stages auto-mark; other checks require manual verification.</p>",
+        "<p class=\"muted\">OK = serial entered (automatic), OK = verified PASS, NG = verified FAIL, N/A = not applicable. Only directly linked stages auto-mark; other checks require manual verification.</p>",
         `<div id="hourlyOverview">${hourlyOverview(r())}</div>`,
         "</section><section class=\"card\">",
         "<h2>Quality checklist",
@@ -2993,7 +2993,7 @@ function makePrint(a = r()) {
                     cell(split + i * hw, y, hw, h, checklistMark(a, i, j), { align: 'middle', size: 11 });
             y += h;
         });
-        text(LEFT, PAGE_H - 12, 'REC = serial number entered (not a verified PASS)   |   OK = PASS   |   NG = FAIL   |   N/A = Not applicable', 9, 'start');
+        text(LEFT, PAGE_H - 12, 'OK = serial number entered (not a verified PASS)   |   OK = PASS   |   NG = FAIL   |   N/A = Not applicable', 9, 'start');
     });
     for (const page of FORM_TEMPLATE.pages.filter(x => x.type === 'samples')) {
         html += vectorPage(page.metadata ? 2 : 3, page.metadata ? 'second' : 'third', ({ cell, field, header, continuation }) => {
