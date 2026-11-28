@@ -435,6 +435,21 @@ input[type="checkbox"] { accent-color: #a84608; }
 .hourly-grid .hourly-fail { background: #ffe8e5; color: #9b3021; }
 .evidence-note { margin: 8px 0; }
 
+/* Explicit results and stage-specific instructions */
+.stage-guidance { border-left: 4px solid #e88428; }
+.stage-norm { padding: 10px 0 4px; }
+.stage-norm h3 { margin: 0 0 5px; }
+.stage-norm ul { padding-left: 22px; margin: 6px 0 12px; }
+.stage-norm li { margin-bottom: 5px; line-height: 1.45; font-size: 14px; }
+.stage-guidance details { border-top: 1px solid #e3ded8; padding: 10px 0 2px; }
+.stage-guidance summary { font-weight: 650; cursor: pointer; font-size: 13px; }
+.result-buttons { display: flex; gap: 5px; flex-wrap: wrap; }
+.result-buttons .result-choice { flex: 1; min-width: 52px; padding: 9px 7px; background: #fff; color: #343434; border: 1px solid #d5d0ca; font-size: 13px; }
+.result-buttons .pass[aria-pressed="true"] { background: #dcefe0; color: #205b32; border-color: #39834c; }
+.result-buttons .fail[aria-pressed="true"] { background: #ffe5e0; color: #9c3022; border-color: #c05a48; }
+.result-buttons .na[aria-pressed="true"], .result-buttons .clear[aria-pressed="true"] { background: #eeeae5; color: #555; border-color: #9e958b; }
+@media (max-width: 480px) { .sample-fields { grid-template-columns: 1fr; } }
+
 </style>
     </head>
     <body>
@@ -1826,57 +1841,83 @@ const FORM_TEMPLATE = {
         {
             "id": 1,
             "label": "PCBA (Functional) check (If Required)",
-            "linkedCheckpointId": 1
+            "linkedCheckpointId": 1,
+            "relatedCheckpointIds": []
         },
         {
             "id": 2,
             "label": "Relay Wire Soldering (If Required)",
-            "linkedCheckpointId": 2
+            "linkedCheckpointId": 2,
+            "relatedCheckpointIds": [
+                3,
+                4
+            ]
         },
         {
             "id": 3,
             "label": "Product Integration (Functional) check",
-            "linkedCheckpointId": 5
+            "linkedCheckpointId": 5,
+            "relatedCheckpointIds": [
+                9,
+                18
+            ]
         },
         {
             "id": 4,
             "label": "FW Upgrade Check",
-            "linkedCheckpointId": 6
+            "linkedCheckpointId": 6,
+            "relatedCheckpointIds": []
         },
         {
             "id": 5,
             "label": "Calibration check",
-            "linkedCheckpointId": 8
+            "linkedCheckpointId": 8,
+            "relatedCheckpointIds": []
         },
         {
             "id": 6,
             "label": "TCP/IP Check",
-            "linkedCheckpointId": 7
+            "linkedCheckpointId": 7,
+            "relatedCheckpointIds": []
         },
         {
             "id": 7,
             "label": "Laser Printing check (If Required)",
-            "linkedCheckpointId": 15
+            "linkedCheckpointId": 15,
+            "relatedCheckpointIds": []
         },
         {
             "id": 8,
             "label": "Name Plate",
-            "linkedCheckpointId": 17
+            "linkedCheckpointId": 17,
+            "relatedCheckpointIds": [
+                14,
+                16
+            ]
         },
         {
             "id": 9,
             "label": "Parameter setting",
-            "linkedCheckpointId": 10
+            "linkedCheckpointId": 10,
+            "relatedCheckpointIds": []
         },
         {
             "id": 10,
             "label": "Final testing",
-            "linkedCheckpointId": 11
+            "linkedCheckpointId": 11,
+            "relatedCheckpointIds": [
+                19,
+                21
+            ]
         },
         {
             "id": 11,
             "label": "Packing",
-            "linkedCheckpointId": 13
+            "linkedCheckpointId": 13,
+            "relatedCheckpointIds": [
+                12,
+                20
+            ]
         }
     ],
     "checkpoints": [
@@ -2088,8 +2129,62 @@ const FORM_TEMPLATE = {
             "hourOffset": 3,
             "hourCount": 5,
             "metadata": false
+        },
+        {
+            "type": "observations",
+            "metadata": true
         }
-    ]
+    ],
+    "observationSheet": {
+        "title": "Observations Details",
+        "rowsPerPage": 29,
+        "columns": [
+            {
+                "key": "number",
+                "label": "Sl.No",
+                "width": 0.045
+            },
+            {
+                "key": "stage",
+                "label": "Stage",
+                "width": 0.18
+            },
+            {
+                "key": "time",
+                "label": "Time",
+                "width": 0.08
+            },
+            {
+                "key": "observation",
+                "label": "Observations",
+                "width": 0.365
+            },
+            {
+                "key": "correctiveAction",
+                "label": "Corrective actions",
+                "width": 0.23
+            },
+            {
+                "key": "incharge",
+                "label": "Production Incharge sign",
+                "width": 0.1
+            }
+        ],
+        "signoffs": [
+            {
+                "key": "audited",
+                "label": "Audited by"
+            },
+            {
+                "key": "verified",
+                "label": "Verified by"
+            },
+            {
+                "key": "approved",
+                "label": "Approved By"
+            }
+        ]
+    }
 };
 
 </script>
@@ -2139,7 +2234,7 @@ const PREVIOUS_FIXED_HOURS = [
 ];
 const equivalentHours = a => Array.isArray(a.hours) && a.hours.length === 8 && a.hours.every((v, i) => String(v).trim().replace(/\s*[-–—]\s*/g, '–') === PREVIOUS_FIXED_HOURS[i]);
 function hasInspection(a) {
-    return a.samples.some(h => h.some(g => g.na || g.reason || g.items.some(x => x.serial || x.result || x.note || x.at))) || a.checks.some(h => h.some(x => x.result || x.note || x.at)) || a.general.some(x => x.result || x.note || x.at);
+    return (a.observations || []).length > 0 || Object.values(a.signoffs || {}).some(v => v.name || v.date) || a.samples.some(h => h.some(g => g.na || g.reason || g.items.some(x => x.serial || x.result || x.note || x.at))) || a.checks.some(h => h.some(x => x.result || x.note || x.at)) || a.general.some(x => x.result || x.note || x.at);
 }
 function normalizeHours(a) {
     if (fixedHours(a))
@@ -2165,7 +2260,21 @@ function confirmHours() {
 function printHour(value) {
     return String(value ?? '').replace(/\s*[–—-]\s*/, ' –\n');
 }
+const OBS_FORM = FORM_TEMPLATE.observationSheet;
+const blankSignoffs = () => Object.fromEntries(OBS_FORM.signoffs.map(s => [s.key, { name: '', date: '' }]));
+function normalizeObservations(a) {
+    if (!Array.isArray(a.observations)) a.observations = [];
+    if (!a.signoffs || typeof a.signoffs !== 'object') a.signoffs = {};
+    for (const s of OBS_FORM.signoffs) {
+        if (!a.signoffs[s.key] || typeof a.signoffs[s.key] !== 'object') a.signoffs[s.key] = {name:'',date:''};
+    }
+}
+function normalizeReport(a) {
+    normalizeObservations(a);
+    normalizeHours(a);
+}
 const empty = () => ({
+    observations: [], signoffs: blankSignoffs(),
     id: id(), created: now(), updated: now(), meta: Object.fromEntries(META.map(([k]) => [k, k === 'date' ? today() : ''])), hours: [...SHIFT_HOURS], qty: STAGES.map(() => ({ planned: '', actual: '' })), samples: Array.from({ length: 8 }, () => STAGES.map(() => ({ na: false, reason: '', items: Array.from({ length: 5 }, () => ({
             serial: '', kind: 'Meter / PCBA', result: '', note: '', at: ''
         })) }))), checks: Array.from({ length: 8 }, () => Array.from({ length: 21 }, () => ({ result: '', note: '', at: '' }))), general: Array.from({ length: 2 }, () => ({ result: '', note: '', at: '' }))
@@ -2181,7 +2290,7 @@ if (!data || !Array.isArray(data.reports) || !data.reports.length) {
     data = { version: 1, active: '', reports: [empty()] };
     data.active = data.reports[0].id;
 }
-data.reports.forEach(normalizeHours);
+data.reports.forEach(normalizeReport);
 let tab = 'Setup', hour = 0, stage = 0, scanTarget = null, saveError = false;
 let historyQuery = '', historyDate = '';
 const r = () => data.reports.find(x => x.id === data.active) || data.reports[0];
@@ -2240,7 +2349,7 @@ function updateProgress() {
     }
 }
 function tabs() {
-    $('nav').innerHTML = ['Setup', 'Samples', 'Checklist', 'Reports', 'Saved reports', 'Settings'].map(t => `<button class="${t === tab ? 'active' : ''}" data-tab="${t}">${t}</button>`).join('');
+    $('nav').innerHTML = ['Setup', 'Samples', 'Checklist', 'Observations', 'Reports', 'Saved reports', 'Settings'].map(t => `<button class="${t === tab ? 'active' : ''}" data-tab="${t}">${t}</button>`).join('');
 }
 function setup() {
     let a = r();
@@ -2307,85 +2416,45 @@ function hourSelect() {
         "</div>"
     ].join("");
 }
+// Results are explicitly selected by the inspector; clear restores blank.
+function resultButtons(value, kind, i, general = false) {
+    const choices = kind === 'sample' ? ['PASS', 'FAIL', ''] : ['PASS', 'FAIL', 'N/A', ''];
+    return `<div class="result-buttons" role="group" aria-label="Inspection result">${choices.map(v => {
+        const label = v || 'Clear';
+        const style = v === 'PASS' ? 'pass' : v === 'FAIL' ? 'fail' : v === 'N/A' ? 'na' : 'clear';
+        return `<button type="button" class="result-choice ${style}" aria-pressed="${value === v}" data-result-kind="${kind}" data-result-value="${esc(v)}" data-i="${i}" data-general="${general ? 1 : 0}">${label}</button>`;
+    }).join('')}</div>`;
+}
+function stageGuidance(index) {
+    const st = FORM_TEMPLATE.stages[index];
+    const block = n => {
+        const c = FORM_TEMPLATE.checkpoints.find(x => x.id === n);
+        return `<div class="stage-norm"><h3>${c.id}. ${esc(c.parameter)}</h3><ul>${c.norms.map(v => `<li>${esc(v.replace(/^\d+\.\s*/, ''))}</li>`).join('')}</ul></div>`;
+    };
+    return `<section class="card stage-guidance"><h2>What to check at this stage</h2>
+        <p class="muted">Acceptable norms from ZM/QA/094. Verify before choosing PASS or FAIL.</p>
+        ${block(st.linkedCheckpointId)}
+        ${st.relatedCheckpointIds.length ? `<details><summary>Related checks, where applicable (confirm with QA)</summary>${st.relatedCheckpointIds.map(block).join('')}</details>` : ''}
+        <details><summary>General checkpoint (all stages, as applicable)</summary>${block(22)}</details>
+        </section>`;
+}
 function samples() {
-    let g = r().samples[hour][stage];
-    return [
-        "<section class=\"card\">",
-        "<h2>Hourly sample entry",
-        "</h2>",
-        `${hourSelect()}`,
-        "<label>Production stage",
-        "</label>",
-        "<div class=\"stagegrid\">",
-        `${STAGES.map((s, i) => `<button data-stage="${i}" class="${stage === i ? 'active' : 'secondary'}">${i + 1}. ${s}<br>${countGroup(r().samples[hour][i])}/5</button>`).join('')}`,
-        "</div>",
-        "</section>",
-        "<section class=\"card\">",
-        "<h2>",
-        `${stage + 1}`,
-        ". ",
-        `${STAGES[stage]}`,
-        "</h2>",
-        "<label class=\"row\">",
-        "<input type=\"checkbox\" style=\"width:auto\" id=\"stageNa\" ",
-        `${g.na ? 'checked' : ''}`,
-        "> Stage not applicable / not required",
-        "</label>",
-        `${g.na ? `<label>Reason (required)</label><textarea id="naReason">${esc(g.reason)}</textarea><p class="muted">Existing entries are retained. Disable N/A to view them again.</p>` : g.items.map((x, i) => [
-            "<div class=\"sample\">",
-            "<div class=\"row\">",
-            "<span class=\"num\">",
-            `${i + 1}`,
-            "</span>",
-            "<input id=\"serial",
-            `${i}`,
-            "\" data-sample=\"serial\" data-i=\"",
-            `${i}`,
-            "\" value=\"",
-            `${esc(x.serial)}`,
-            "\" placeholder=\"Meter / PCBA number\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" class=\"grow\">",
-            "<button data-scan=\"",
-            `${i}`,
-            "\" class=\"secondary\">Scan",
-            "</button>",
-            "</div>",
-            "<div class=\"grid\">",
-            "<div>",
-            "<label>ID type",
-            "</label>",
-            `${select(x.kind, ['Meter / PCBA', 'Meter', 'PCBA'].map(v => [v, v]), `data-sample="kind" data-i="${i}"`)}`,
-            "</div>",
-            "<div>",
-            "<label>Result",
-            "</label>",
-            `${select(x.result, resultOpts.slice(0, 3), `data-sample="result" data-i="${i}"`)}`,
-            "</div>",
-            "</div>",
-            "<label>Observation / defect",
-            "</label>",
-            "<input data-sample=\"note\" data-i=\"",
-            `${i}`,
-            "\" value=\"",
-            `${esc(x.note)}`,
-            "\" placeholder=\"Optional; record defects here\">",
-            "<div class=\"muted\">",
-            `${x.at ? esc(new Date(x.at).toLocaleString()) : 'Not yet recorded'}`,
-            "</div>",
-            "</div>"
-        ].join("")).join('')}`,
-        "<p id=\"duplicate\" class=\"muted warn\">",
-        "</p>",
-        "<div class=\"actions\">",
-        "<button class=\"secondary\" data-prev>Previous stage",
-        "</button>",
-        "<button data-next>Next stage",
-        "</button>",
-        "</div>",
-        "<p class=\"muted\">USB/Bluetooth HID scanners type into the serial field. Enter advances to the next serial. No result is assumed",
-        " automatically.",
-        "</p>",
-        "</section>"
-    ].join("");
+    const g = r().samples[hour][stage];
+    return `<section class="card"><h2>Hourly sample entry</h2>${hourSelect()}
+        <label>Production stage</label><div class="stagegrid">${STAGES.map((s,i) => `<button data-stage="${i}" class="${stage===i?'active':'secondary'}">${i+1}. ${esc(s)}<br>${countGroup(r().samples[hour][i])}/5</button>`).join('')}</div></section>
+        ${stageGuidance(stage)}
+        <section class="card"><div class="row"><h2 class="grow">${stage+1}. ${esc(STAGES[stage])}</h2></div>
+        <label class="row"><input type="checkbox" style="width:auto" id="stageNa" ${g.na?'checked':''}> Stage not applicable / not required</label>
+        ${g.na ? `<label>Reason (required)</label><textarea id="naReason">${esc(g.reason)}</textarea><p class="muted">Existing entries are retained. Disable N/A to view them again.</p>` : g.items.map((x,i) => `<div class="sample">
+            <div class="row"><span class="num">${i+1}</span><input id="serial${i}" data-sample="serial" data-i="${i}" value="${esc(x.serial)}" placeholder="Meter / PCBA number" autocomplete="off" autocapitalize="off" spellcheck="false" class="grow"><button data-scan="${i}" class="secondary">Scan</button></div>
+            <div class="grid sample-fields"><div><label>ID type</label>${select(x.kind,['Meter / PCBA','Meter','PCBA'].map(v=>[v,v]),`data-sample="kind" data-i="${i}"`)}</div>
+            <div><label>Result</label>${resultButtons(x.result,'sample',i)}</div></div>
+            <div class="muted">${x.at?esc(new Date(x.at).toLocaleString()):'Not yet recorded'}</div>
+            </div>`).join('')}
+        <p id="duplicate" class="muted warn"></p>
+        <div class="notice">Record defects and corrective actions on the separate Observations sheet. Existing historical sample notes remain in saved records.</div>
+        <div class="actions" style="margin-top:10px"><button class="secondary" data-stage-observation>Add stage observation</button><button class="secondary" data-prev>Previous stage</button><button data-next>Next stage</button></div>
+        <p class="muted">USB/Bluetooth HID scanners type into the serial field. Enter advances to the next serial. No result is assumed automatically.</p></section>`;
 }
 function checkBlock(x, i, g = false) {
     let c = CHECKS[g ? 21 : i];
@@ -2406,7 +2475,7 @@ function checkBlock(x, i, g = false) {
         `${!g && CHECK_STAGE.has(i) ? `<div class="notice evidence-note">${recordedCount(r(), hour, i) ? `OK · ${recordedCount(r(), hour, i)}/5 serials entered at ${esc(STAGES[CHECK_STAGE.get(i)])}.` : `Linked stage: ${esc(STAGES[CHECK_STAGE.get(i)])}. No active serials entered.`} This is not a PASS result.</div>` : ''}`,
         "<label>Inspection result",
         "</label>",
-        `${select(x.result, resultOpts, `data-check="result" data-i="${i}" data-general="${g ? 1 : 0}"`)}`,
+        `${resultButtons(x.result, 'check', i, g)}`,
         "<label>Observation / N/A reason",
         "</label>",
         "<input data-check=\"note\" data-i=\"",
@@ -2449,9 +2518,9 @@ function reports() {
             <div class="row"><h2 class="grow">Current checksheet</h2><span class="pill">In progress</span></div>
             <p>${reportIdentity(a)}</p>
             <p class="muted">${esc(a.meta.project || 'Project not set')} · ${esc(a.meta.product || 'Product not set')}</p>
-            <p class="muted">Preview and print always use your current inspection. Unrecorded entries remain blank.</p>
+            <p class="muted">Preview and print include the observation sheet and any additional observation pages for your current inspection. Unrecorded entries remain blank.</p>
             <div class="actions">
-                <button data-preview>Preview 3 sheets</button>
+                <button data-preview>Preview 4 sheets</button>
                 <button data-print>Print / PDF</button>
                 <button class="secondary" data-excel>Excel workbook</button>
             </div>
@@ -2519,7 +2588,7 @@ function historyResults() {
                 <div class="muted">${esc(a.meta.project || 'Project not set')} · ${esc(a.meta.product || 'Product not set')}</div>
                 <div class="muted">Last saved: ${esc(new Date(a.updated || a.created).toLocaleString())}</div>
                 <div class="actions history-actions">
-                    <button data-history-preview="${esc(a.id)}">Preview 3 sheets</button>
+                    <button data-history-preview="${esc(a.id)}">Preview 4 sheets</button>
                     <button class="secondary" data-history-print="${esc(a.id)}">Print / PDF</button>
                     ${a.id !== r().id ? `<button class="secondary" data-resume="${esc(a.id)}">Resume editing</button>` : ''}
                 </div>
@@ -2563,6 +2632,40 @@ function showPreview(a, historical = false, print = false) {
         $('printArea').scrollIntoView({ behavior: 'smooth' });
     }
 }
+// Observation records are separate from sample notes and never imply approval.
+function observations() {
+    const a = r();
+    const entries = a.observations;
+    return `
+        <section class="card">
+            <div class="row"><h2 class="grow">Observations Details</h2><span class="pill">${entries.length} entries</span></div>
+            <p class="muted">${reportIdentity(a)}. Entries save locally as you type and print after the three checksheets. Use actual observation time. Typed names are not authenticated signatures.</p>
+            <button data-add-observation>Add observation</button>
+            <datalist id="observationStages">${[...new Set([...STAGES, ...CHECKS.map(c => c[0])])].map(v => `<option value="${esc(v)}"></option>`).join('')}</datalist>
+        </section>
+        ${entries.length ? entries.map((o,i) => `
+            <section class="card observation-entry">
+                <div class="row"><h3 class="grow">Observation ${i+1}</h3><button class="danger" data-delete-observation="${i}">Remove</button></div>
+                <div class="grid">
+                    <div><label>Stage</label><input list="observationStages" maxlength="100" data-observation="stage" data-i="${i}" value="${esc(o.stage)}" placeholder="Select or enter stage"></div>
+                    <div><label>Time</label><input type="time" data-observation="time" data-i="${i}" value="${esc(o.time)}"></div>
+                    <div class="full"><label>Observations</label><textarea rows="3" maxlength="500" data-observation="observation" data-i="${i}" placeholder="Describe the issue">${esc(o.observation)}</textarea></div>
+                    <div class="full"><label>Corrective actions</label><textarea rows="3" maxlength="500" data-observation="correctiveAction" data-i="${i}" placeholder="Record the action taken">${esc(o.correctiveAction)}</textarea></div>
+                    <div class="full"><label>Production Incharge sign (typed name, if authorized)</label><input maxlength="100" data-observation="incharge" data-i="${i}" value="${esc(o.incharge)}" placeholder="Leave blank for handwritten signature"></div>
+                </div>
+            </section>`).join('') : '<section class="card muted">No observations recorded. The printed sheet will remain blank.</section>'}
+        ${entries.length ? '<section class="card"><button data-add-observation>Add another observation</button></section>' : ''}
+        <section class="card">
+            <h2>Approval details</h2>
+            <p class="muted">Enter names and dates only when authorized. Signature spaces are left blank for manual signing.</p>
+            ${OBS_FORM.signoffs.map(s => `<div class="checkrow"><h3>${esc(s.label)}</h3><div class="grid"><div><label>Name</label><input maxlength="100" data-signoff="${s.key}" data-key="name" value="${esc(a.signoffs[s.key].name)}"></div><div><label>Date</label><input type="date" data-signoff="${s.key}" data-key="date" value="${esc(a.signoffs[s.key].date)}"></div></div></div>`).join('')}
+            <button class="secondary" data-tab="Reports">Preview / print checksheet</button>
+        </section>`;
+}
+function newObservation() {
+    return {id:id(), stage:'', time:'', observation:'', correctiveAction:'', incharge:'', at:now()};
+}
+
 function settings() {
     let cfg = { url: '', token: '' };
     if (N)
@@ -2612,7 +2715,7 @@ function render() {
     tabs();
     closePreview();
     $('main').innerHTML = ({
-        Setup: setup, Samples: samples, Checklist: checklist, Reports: reports, 'Saved reports': history, Settings: settings
+        Setup: setup, Samples: samples, Checklist: checklist, Observations: observations, Reports: reports, 'Saved reports': history, Settings: settings
     })[tab]();
     updateProgress();
 }
@@ -2635,7 +2738,7 @@ function restore(text) {
             throw Error('Invalid backup');
         if (confirm('Replace all local reports with this backup?')) {
             data = a;
-            data.reports.forEach(normalizeHours);
+            data.reports.forEach(normalizeReport);
             if (save())
                 move('Reports');
         }
@@ -2676,7 +2779,17 @@ document.addEventListener('input', e => {
         $('historyResults').innerHTML = historyResults();
         return;
     }
-    if (d.meta !== undefined)
+    if (d.observation !== undefined) {
+        const item = a.observations[+d.i];
+        if (!item || !['stage','time','observation','correctiveAction','incharge'].includes(d.observation)) return;
+        item[d.observation] = el.value;
+        item.at = now();
+    }
+    else if (d.signoff !== undefined) {
+        if (!a.signoffs[d.signoff] || !['name','date'].includes(d.key)) return;
+        a.signoffs[d.signoff][d.key] = el.value;
+    }
+    else if (d.meta !== undefined)
         a.meta[d.key] = el.value;
     else if (d.qty !== undefined) {
         if (el.value !== '' && (!/^\d+$/.test(el.value) || Number(el.value) < 0))
@@ -2730,7 +2843,45 @@ document.addEventListener('click', e => {
         move(d.tab);
         return;
     }
-    if (d.fixHours !== undefined) {
+    if (d.resultKind !== undefined) {
+        const i = Number(d.i), value = d.resultValue;
+        let entry;
+        if (d.resultKind === 'sample' && ['', 'PASS', 'FAIL'].includes(value) && !r().samples[hour][stage].na) {
+            entry = r().samples[hour][stage].items[i];
+        } else if (d.resultKind === 'check' && ['', 'PASS', 'FAIL', 'N/A'].includes(value)) {
+            entry = d.general === '1' ? r().general[i] : r().checks[hour][i];
+        }
+        if (!entry) return;
+        entry.result = value;
+        entry.at = now();
+        edit();
+        // Refresh selected buttons and summary without losing the current scroll position.
+        render();
+    }
+    else if (d.stageObservation !== undefined) {
+        const item = newObservation();
+        item.stage = STAGES[stage];
+        const time = new Date();
+        item.time = `${String(time.getHours()).padStart(2,'0')}:${String(time.getMinutes()).padStart(2,'0')}`;
+        r().observations.push(item);
+        edit();
+        move('Observations');
+        document.querySelectorAll?.('.observation-entry')?.[r().observations.length-1]?.scrollIntoView({behavior:'smooth',block:'start'});
+    }
+    else if (d.addObservation !== undefined) {
+        r().observations.push(newObservation());
+        edit();
+        render();
+        document.querySelectorAll?.('.observation-entry')?.[r().observations.length-1]?.scrollIntoView({behavior:'smooth',block:'start'});
+    }
+    else if (d.deleteObservation !== undefined) {
+        if (confirm('Remove this observation from the report?')) {
+            r().observations.splice(+d.deleteObservation,1);
+            edit();
+            render();
+        }
+    }
+    else if (d.fixHours !== undefined) {
         if (confirmHours()) {
             render();
         }
@@ -2909,9 +3060,9 @@ function vectorPage(n, cls, draw) {
     function brandImage(x, y, w, h) {
         out.push(`<image x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet" xlink:href="${BRAND_LOGO}"/>`);
     }
-    function continuation(y) {
+    function continuation(y, title = 'In Process Quality Control Checklist — Continuation') {
         brandImage(LEFT + 3, y, 150, 44);
-        text(LEFT + 172, y + 20, 'In Process Quality Control Checklist — Continuation', 16, 'start', true);
+        text(LEFT + 172, y + 20, title, 16, 'start', true);
         text(RIGHT - 4, y + 20, '', 10);
         text(LEFT + 172, y + 35, 'ZM/QA/094  |  Rev. 12', 10);
         out.push(`<rect x="${LEFT}" y="${y + 47}" width="${TABLE_W}" height="3" fill="${PRINT_BRAND.orange}"/>`);
@@ -2948,6 +3099,70 @@ function vectorPage(n, cls, draw) {
         "</div>"
     ].join("");
 }
+// Observation pages share the original six-column structure. Overflow creates continuation pages.
+function observationLines(value, width, size) {
+    const chunks = String(value ?? '').split('\n').map(line => line.split(/\s+/).map(word => {
+        let parts = [], part = '';
+        for (const ch of word) {
+            if (part && measure(part + ch,size) > width) { parts.push(part); part = ''; }
+            part += ch;
+        }
+        return [...parts,part].join(' ');
+    }).join(' ')).join('\n');
+    return wrapText(chunks,width,size);
+}
+function observationPages(a) {
+    const spec = OBS_FORM, size = 11, unit = 19;
+    const widths = spec.columns.map(c => c.width * TABLE_W);
+    const pages = [[]]; let used = 0;
+    const entries = (a.observations || []).filter(o => ['stage','time','observation','correctiveAction','incharge'].some(k => String(o[k] ?? '').trim()));
+    entries.forEach((o,i) => {
+        const values = [String(i+1),o.stage,o.time,o.observation,o.correctiveAction,o.incharge];
+        const lines = values.map((v,j) => observationLines(v,widths[j]-10,size));
+        const maxLines = Math.max(...lines.map(l => l.length));
+        // Split exceptionally long records into visible chunks, without losing text.
+        for (let start=0; start<maxLines; start+=35) {
+            const part = lines.map(l => l.slice(start,start+35));
+            if (start) part[0] = [String(i+1)+' cont.'];
+            const units = Math.max(1,Math.ceil((Math.max(...part.map(l=>l.length))*size*1.13+5)/unit));
+            if (used+units>spec.rowsPerPage) {pages.push([]); used=0;}
+            pages[pages.length-1].push({lines:part,units}); used+=units;
+        }
+    });
+    return pages.map((rows,p) => vectorPage(4+p,'observation',({cell,text,rect,line,continuation}) => {
+        continuation(24,spec.title + (p ? ' — Continuation' : ''));
+        const m=a.meta;
+        cell(LEFT,78,TABLE_W,22,`Date: ${m.date ? m.date.split('-').reverse().join('/') : ''}    |    SO/JO: ${m.so || ''}    |    Shift: ${m.shift || ''}`,{size:11,bold:true,fill:PRINT_BRAND.grey});
+        let y=100,x=LEFT;
+        spec.columns.forEach((c,j)=>{cell(x,y,widths[j],32,c.label,{size:11,bold:true,align:'middle',fill:PRINT_BRAND.tint});x+=widths[j];});
+        y+=32;let used=0;
+        const drawRow=(row,units)=>{
+            let x=LEFT,h=units*unit;
+            widths.forEach((w,j)=>{
+                rect(x,y,w,h);
+                const ls=row?.lines[j] || [];
+                ls.forEach((v,k)=>text(j===0||j===2?x+w/2:x+5,y+size+3+k*size*1.13,v,size,j===0||j===2?'middle':'start',false,w-10));
+                x+=w;
+            });y+=h;used+=units;
+        };
+        rows.forEach(row=>drawRow(row,row.units));
+        while(used<spec.rowsPerPage) drawRow(null,1);
+        const w=TABLE_W/3;
+        spec.signoffs.forEach((s,j)=>{
+            const x=LEFT+j*w, v=a.signoffs?.[s.key] || {};
+            rect(x,y,w,78);
+            text(x+8,y+16,s.label+':',11,'start',true);
+            if (p===pages.length-1) {
+                text(x+8,y+52,'Name: '+(v.name||''),11,'start',false,w-16);
+                text(x+8,y+68,'Date: '+(v.date?v.date.split('-').reverse().join('/') : ''),11,'start',false,w-16);
+            } else {
+                text(x+8,y+52,'Name:',11);text(x+8,y+68,'Date:',11);
+            }
+        });
+        text(LEFT,y+89,'Observation sheet '+(p+1)+' of '+pages.length+' | Typed names are not digital signatures.',8);
+    })).join('');
+}
+
 function makePrint(a = r()) {
     const m = a.meta, date = m.date ? m.date.split('-').reverse().join('/') : '', d = FORM_TEMPLATE.document;
     let html = vectorPage(1, 'first', ({ cell, field, header, text }) => {
@@ -3042,7 +3257,7 @@ function makePrint(a = r()) {
             }
         });
     }
-    $('printArea').innerHTML = html;
+    $('printArea').innerHTML = html + observationPages(a);
 }
 $('brandLogo').src = BRAND_LOGO;
 render();
