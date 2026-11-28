@@ -450,6 +450,79 @@ input[type="checkbox"] { accent-color: #a84608; }
 .result-buttons .na[aria-pressed="true"], .result-buttons .clear[aria-pressed="true"] { background: #eeeae5; color: #555; border-color: #9e958b; }
 @media (max-width: 480px) { .sample-fields { grid-template-columns: 1fr; } }
 
+
+/* v1.0.7 responsive controls. Screen-only rules never change the printed forms. */
+.mobile-stage-picker, .mobile-hint { display: none; }
+.preview-hint { max-width: 950px; margin: 8px auto; padding: 0 14px; color: #66635f; font-size: 13px; }
+@media screen {
+    html { scroll-padding-top: 116px; }
+    main, #printArea { min-width: 0; }
+    .card { min-width: 0; overflow-wrap: anywhere; }
+    .preview-scroll { overflow-x: auto; max-width: 100%; }
+    #printArea.zoomed .reportpage { width: 1122px; min-width: 1122px; margin-left: 0; margin-right: 0; }
+    .hourly-grid tbody th { position: sticky; left: 0; z-index: 1; }
+    .hourly-grid thead th:first-child { position: sticky; left: 0; z-index: 2; }
+    .actions button { white-space: normal; min-width: 0; }
+    input, textarea, select { max-width: 100%; }
+    button { touch-action: manipulation; }
+}
+@media screen and (max-width: 700px) {
+    body { font-size: 16px; }
+    header { padding: 10px 12px; }
+    header h1 { font-size: 20px; line-height: 1.2; }
+    header p { font-size: 10px; margin: 3px 0 0; }
+    .brand-header { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 6px 10px; }
+    .brand-logo { width: 104px; }
+    #saveStatus { grid-column: 2; justify-self: start; font-size: 11px; padding: 3px 8px; }
+    nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; padding: 2px 3px; gap: 2px; }
+    nav button { min-height: 46px; min-width: 0; white-space: normal; padding: 5px 2px; font-size: 12px; line-height: 1.2; border-radius: 6px; border-bottom: 3px solid transparent; }
+    nav button.active { background: #fff0e1; border-bottom-color: #e88428; }
+    main { padding: 6px 10px calc(28px + env(safe-area-inset-bottom, 0px)); }
+    .card { margin: 9px 0; padding: 12px; border-radius: 12px; }
+    h2 { font-size: 18px; line-height: 1.3; }
+    h3 { font-size: 15px; line-height: 1.4; }
+    label { font-size: 13px; line-height: 1.4; }
+    input, select, textarea { font-size: 16px; min-height: 46px; padding: 10px 9px; }
+    input[type="checkbox"] { width: 22px !important; height: 22px; min-height: 22px; flex: 0 0 22px; }
+    button, .result-buttons .result-choice { min-height: 46px; }
+    button { padding: 10px 12px; }
+    .grid { gap: 10px; }
+    .mobile-stage-picker, .mobile-hint { display: block; }
+    .stagegrid { display: none; }
+    .sample { border: 1px solid #e5e1dd; border-radius: 10px; margin: 10px 0; padding: 10px; }
+    .sample .num { flex: 0 0 18px; }
+    .sample .row { gap: 6px; }
+    .sample .row button { flex: 0 0 auto; padding: 10px 12px; }
+    .sample-fields { grid-template-columns: 1fr; }
+    .result-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .checkrow .result-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .result-buttons .result-choice { font-size: 15px; min-width: 0; padding: 8px 5px; }
+    .stage-guidance summary, .checkrow summary { padding: 10px 0; line-height: 1.4; }
+    .muted, .notice { font-size: 13px; }
+    .actions button { flex: 1 1 125px; }
+    .history-filter > div { flex: 1 1 140px; min-width: 0; }
+    .hourly-grid tbody th { min-width: 138px; max-width: 138px; }
+    .hourly-grid td button { min-height: 46px; }
+    .preview-toolbar { margin: 10px; }
+    .preview-hint { padding: 0 12px; }
+    .reportpage { margin: 8px auto; }
+}
+@media screen and (max-width: 480px) {
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .checkrow .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .checkrow .grid:has([data-signoff]) { grid-template-columns: minmax(0, 1fr); }
+    .sample-fields { grid-template-columns: minmax(0, 1fr); }
+    .row:has(> #progress) { flex-wrap: wrap; }
+    #progress .row { flex-wrap: wrap; }
+    .history-filter { align-items: stretch; }
+    .history-filter > div { flex-basis: 100%; }
+    .actions button { flex-basis: 100%; }
+}
+@media print {
+    .preview-scroll { display: contents; }
+    .preview-hint { display: none !important; }
+}
+
 </style>
     </head>
     <body>
@@ -2349,7 +2422,7 @@ function updateProgress() {
     }
 }
 function tabs() {
-    $('nav').innerHTML = ['Setup', 'Samples', 'Checklist', 'Observations', 'Reports', 'Saved reports', 'Settings'].map(t => `<button class="${t === tab ? 'active' : ''}" data-tab="${t}">${t}</button>`).join('');
+    $('nav').innerHTML = ['Setup', 'Samples', 'Checklist', 'Observations', 'Reports', 'Saved reports', 'Settings'].map(t => `<button class="${t === tab ? 'active' : ''}" data-tab="${t}" aria-current="${t === tab ? 'page' : 'false'}">${t}</button>`).join('');
 }
 function setup() {
     let a = r();
@@ -2441,12 +2514,12 @@ function stageGuidance(index) {
 function samples() {
     const g = r().samples[hour][stage];
     return `<section class="card"><h2>Hourly sample entry</h2>${hourSelect()}
-        <label>Production stage</label><div class="stagegrid">${STAGES.map((s,i) => `<button data-stage="${i}" class="${stage===i?'active':'secondary'}">${i+1}. ${esc(s)}<br>${countGroup(r().samples[hour][i])}/5</button>`).join('')}</div></section>
+        <label for="mobileStage">Production stage</label><div class="mobile-stage-picker">${select(String(stage), STAGES.map((name, i) => [String(i), `${i+1}. ${name}`]), 'id="mobileStage" aria-label="Production stage"')}</div><div class="stagegrid">${STAGES.map((s,i) => `<button data-stage="${i}" class="${stage===i?'active':'secondary'}">${i+1}. ${esc(s)}<br>${countGroup(r().samples[hour][i])}/5</button>`).join('')}</div></section>
         ${stageGuidance(stage)}
         <section class="card"><div class="row"><h2 class="grow">${stage+1}. ${esc(STAGES[stage])}</h2></div>
         <label class="row"><input type="checkbox" style="width:auto" id="stageNa" ${g.na?'checked':''}> Stage not applicable / not required</label>
         ${g.na ? `<label>Reason (required)</label><textarea id="naReason">${esc(g.reason)}</textarea><p class="muted">Existing entries are retained. Disable N/A to view them again.</p>` : g.items.map((x,i) => `<div class="sample">
-            <div class="row"><span class="num">${i+1}</span><input id="serial${i}" data-sample="serial" data-i="${i}" value="${esc(x.serial)}" placeholder="Meter / PCBA number" autocomplete="off" autocapitalize="off" spellcheck="false" class="grow"><button data-scan="${i}" class="secondary">Scan</button></div>
+            <div class="row"><span class="num">${i+1}</span><input id="serial${i}" data-sample="serial" data-i="${i}" value="${esc(x.serial)}" placeholder="Meter / PCBA number" autocomplete="off" autocapitalize="off" spellcheck="false" class="grow" enterkeyhint="next" aria-label="Sample ${i+1} serial number"><button data-scan="${i}" class="secondary">Scan</button></div>
             <div class="grid sample-fields"><div><label>ID type</label>${select(x.kind,['Meter / PCBA','Meter','PCBA'].map(v=>[v,v]),`data-sample="kind" data-i="${i}"`)}</div>
             <div><label>Result</label>${resultButtons(x.result,'sample',i)}</div></div>
             <div class="muted">${x.at?esc(new Date(x.at).toLocaleString()):'Not yet recorded'}</div>
@@ -2493,7 +2566,7 @@ function checklist() {
         "<section class=\"card\">",
         "<h2>Hourly checklist overview</h2>",
         "<p class=\"muted\">OK = serial entered (automatic), OK = verified PASS, NG = verified FAIL, N/A = not applicable. Only directly linked stages auto-mark; other checks require manual verification.</p>",
-        `<div id="hourlyOverview">${hourlyOverview(r())}</div>`,
+        `<p class="muted mobile-hint">Swipe the table sideways to see all eight hours.</p><div id="hourlyOverview">${hourlyOverview(r())}</div>`,
         "</section><section class=\"card\">",
         "<h2>Quality checklist",
         "</h2>",
@@ -2610,6 +2683,7 @@ function history() {
 }
 function closePreview() {
     $('printArea').classList.remove('show');
+    $('printArea').classList.remove('zoomed');
     $('printArea').innerHTML = '';
 }
 function showPreview(a, historical = false, print = false) {
@@ -2621,10 +2695,12 @@ function showPreview(a, historical = false, print = false) {
         ${historical && !fixedHours(a) ? '<p class="muted warn">Original time labels retained. Resume editing to correct them only if verified.</p>' : ''}
         <div class="actions">
             <button ${historical ? `data-history-print="${esc(a.id)}"` : 'data-print'}>Print / PDF</button>
+            <button class="secondary" data-preview-zoom aria-pressed="false">Enlarge preview</button>
             <button class="secondary" data-close-preview>Close preview</button>
         </div>
     </div>`;
-    $('printArea').innerHTML = toolbar + $('printArea').innerHTML;
+    $('printArea').classList.remove('zoomed');
+    $('printArea').innerHTML = toolbar + '<p class="preview-hint no-print">Enlarge to read the full-size form; swipe sideways to view all columns. Printing always uses A4 landscape.</p><div class="preview-scroll">' + $('printArea').innerHTML + '</div>';
     $('printArea').classList.add('show');
     if (print) {
         if (N) N.print(); else window.print();
@@ -2818,6 +2894,10 @@ document.addEventListener('change', e => {
         hour = +el.value;
         render();
     }
+    else if (el.id === 'mobileStage') {
+        stage = Number(el.value);
+        render();
+    }
     else if (el.id === 'stageNa') {
         r().samples[hour][stage].na = el.checked;
         edit();
@@ -2898,11 +2978,13 @@ document.addEventListener('click', e => {
     else if (d.prev !== undefined) {
         stage = Math.max(0, stage - 1);
         render();
+        window.scrollTo(0, 0);
     }
     else if (d.next !== undefined) {
         if (stage < 10) {
             stage++;
             render();
+            window.scrollTo(0, 0);
         }
         else
             move('Checklist');
@@ -2920,6 +3002,12 @@ document.addEventListener('click', e => {
     else if (d.clearHistory !== undefined) {
         historyQuery = historyDate = '';
         render();
+    }
+    else if (d.previewZoom !== undefined) {
+        const area = $('printArea');
+        const zoomed = area.classList.toggle('zoomed');
+        b.textContent = zoomed ? 'Fit to screen' : 'Enlarge preview';
+        b.setAttribute('aria-pressed', String(zoomed));
     }
     else if (d.closePreview !== undefined) {
         closePreview();
@@ -2957,7 +3045,7 @@ document.addEventListener('click', e => {
         if (N)
             N.excel();
         else
-            alert('Automatic .xlsx generation is available in the Android application.');
+            alert('Automatic .xlsx generation is available in the installed Android application. Browser records can be exported as a JSON backup.');
     }
     else if (d.backup !== undefined) {
         if (!save())
